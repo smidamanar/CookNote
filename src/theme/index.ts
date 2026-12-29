@@ -48,13 +48,13 @@ export type TextVariant = keyof typeof typography;
 // Record<Category, ...> : add a category and TypeScript forces you to complete this table.
 export const categoryMeta: Record<
   Category,
-  { label: string; emoji: string; color: string }
+  { label: string; icon: 'salad' | 'chef' | 'cake' | 'soup' | 'leaf'; color: string }
 > = {
-  entree: { label: 'Entrées', emoji: '🥗', color: '#2EC4B6' },
-  plat: { label: 'Plats', emoji: '🍝', color: '#FF6B35' },
-  dessert: { label: 'Desserts', emoji: '🍰', color: '#EF5DA8' },
-  soupe: { label: 'Soupes', emoji: '🍲', color: '#FFA62B' },
-  salade: { label: 'Salades', emoji: '🥑', color: '#70B62C' },
+  entree: { label: 'Entrées', icon: 'salad', color: '#2EC4B6' },
+  plat: { label: 'Plats', icon: 'chef', color: '#FF6B35' },
+  dessert: { label: 'Desserts', icon: 'cake', color: '#EF5DA8' },
+  soupe: { label: 'Soupes', icon: 'soup', color: '#FFA62B' },
+  salade: { label: 'Salades', icon: 'leaf', color: '#70B62C' },
 };
 export const difficultyLabel: Record<Difficulty, string> = {
   facile: 'Facile',

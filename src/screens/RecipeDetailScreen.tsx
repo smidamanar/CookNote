@@ -1,42 +1,86 @@
+
 import { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { AppText, Button, Card, Chip, RecipeImage } from '@/components/atoms';
+import QRCode from 'react-native-qrcode-svg';
+
+import {
+  AppText,
+  Button,
+  Card,
+  Chip,
+  RecipeImage,
+} from '@/components/atoms';
 import { StateView } from '@/components/molecules';
 import { AppLayout } from '@/components/templates';
 import { useAsync } from '@/hooks/useAsync';
 import type { DiscoverProps, MineProps } from '@/navigation/types';
 import { useUserId } from '@/store/useAuthStore';
-import { useFavoriteIds, useFavoritesStore } from '@/store/useFavoritesStore';
-import { useMyRecipes, useRecipesStore } from '@/store/useRecipesStore';
+import {
+  useFavoriteIds,
+  useFavoritesStore,
+} from '@/store/useFavoritesStore';
+import {
+  useMyRecipes,
+  useRecipesStore,
+} from '@/store/useRecipesStore';
 import { useShoppingStore } from '@/store/useShoppingStore';
-import { categoryMeta, difficultyLabel, spacing } from '@/theme';
+import {
+  categoryMeta,
+  difficultyLabel,
+  spacing,
+} from '@/theme';
 import type { Recipe } from '@/types';
 import { scaleQuantity } from '@/utils/scaleQuantity';
-type Props = DiscoverProps<'RecipeDetail'> | MineProps<'RecipeDetail'>;
+
+type Props =
+  | DiscoverProps<'RecipeDetail'>
+  | MineProps<'RecipeDetail'>;
+
 function Content({ recipe }: { recipe: Recipe }) {
   const root = useNavigation();
   const userId = useUserId();
+
   const [servings, setServings] = useState(recipe.servings);
+  const [qrVisible, setQrVisible] = useState(false);
+
   const favorites = useFavoriteIds();
   const toggle = useFavoritesStore(s => s.toggle);
   const addToShopping = useShoppingStore(s => s.addRecipe);
   const deleteRecipe = useRecipesStore(s => s.deleteRecipe);
+
   const isMine = useMyRecipes().some(r => r.id === recipe.id);
   const isFavorite = favorites.includes(recipe.id);
+
+  const qrValue = `cooknote://recipe/${recipe.id}`;
+
   function confirmDelete() {
-    Alert.alert('Supprimer', `Supprimer « ${recipe.title} » ?`, [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: () => {
-          root.goBack();
-          deleteRecipe(userId, recipe.id);
+    Alert.alert(
+      'Supprimer',
+      `Supprimer « ${recipe.title} » ?`,
+      [
+        {
+          text: 'Annuler',
+          style: 'cancel',
         },
-      },
-    ]);
+        {
+          text: 'Supprimer',
+          style: 'destructive',
+          onPress: () => {
+            root.goBack();
+            deleteRecipe(userId, recipe.id);
+          },
+        },
+      ],
+    );
   }
+
   return (
     <>
       <RecipeImage
@@ -44,95 +88,237 @@ function Content({ recipe }: { recipe: Recipe }) {
         category={recipe.category}
         height={200}
       />
+
       <AppText variant="hero">{recipe.title}</AppText>
+
       <AppText color="muted">
         {categoryMeta[recipe.category].label} •{' '}
-        {difficultyLabel[recipe.difficulty]} • ⏱ {recipe.durationMin} min
+        {difficultyLabel[recipe.difficulty]} •{' '}
+        {recipe.durationMin} min
       </AppText>
+
       <Card>
         <AppText variant="title">Ingrédients</AppText>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
-          }}
-        >
+
+        <View style={styles.servingsRow}>
           <Chip
             label="−"
-            onPress={() => setServings(n => Math.max(1, n - 1))}
+            onPress={() =>
+              setServings(n => Math.max(1, n - 1))
+            }
           />
+
           <AppText>{servings} pers.</AppText>
+
           <Chip
             label="+"
-            onPress={() => setServings(n => Math.min(8, n + 1))}
+            onPress={() =>
+              setServings(n => Math.min(8, n + 1))
+            }
           />
         </View>
-        {recipe.ingredients.map((i, index) => (
+
+        {recipe.ingredients.map((ingredient, index) => (
           <AppText key={index}>
-            • {scaleQuantity(i.quantity, recipe.servings, servings)} {i.unit} —{' '}
-            {i.name}
+            •{' '}
+            {scaleQuantity(
+              ingredient.quantity,
+              recipe.servings,
+              servings,
+            )}{' '}
+            {ingredient.unit} — {ingredient.name}
           </AppText>
         ))}
       </Card>
+
       <Card>
         <AppText variant="title">Étapes</AppText>
+
         {recipe.steps.map((step, index) => (
           <AppText key={index}>
             {index + 1}. {step}
           </AppText>
         ))}
       </Card>
+
       <Button
-        label={isFavorite ? '❤ Retirer des favoris' : '🤍 Ajouter aux favoris'}
+        label={
+          isFavorite
+            ? 'Retirer des favoris'
+            : 'Ajouter aux favoris'
+        }
         variant="secondary"
         onPress={() => toggle(userId, recipe.id)}
       />
+
       <Button
-        label="🛒 Ajouter à ma liste de courses"
+        label="Ajouter à ma liste de courses"
         onPress={() => {
           addToShopping(userId, recipe, servings);
-          Alert.alert('C’est fait !', 'Ingrédients ajoutés à votre liste.');
+
+          Alert.alert(
+            'C’est fait !',
+            'Ingrédients ajoutés à votre liste.',
+          );
         }}
       />
+
       {isMine && (
         <>
           <Button
-            label="
-✏
- Modifier"
+            label="Générer un QR Code"
+            variant="secondary"
+            onPress={() => setQrVisible(true)}
+          />
+
+          <Button
+            label="Modifier"
             variant="secondary"
             onPress={() =>
               root.navigate('Main', {
                 screen: 'MineTab',
-                params: { screen: 'RecipeForm', params: { id: recipe.id } },
+                params: {
+                  screen: 'RecipeForm',
+                  params: { id: recipe.id },
+                },
               })
             }
           />
-          <Button label="Supprimer" variant="danger" onPress={confirmDelete} />
+
+          <Button
+            label="Supprimer"
+            variant="danger"
+            onPress={confirmDelete}
+          />
         </>
       )}
+
+      <Modal
+        visible={qrVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setQrVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Pressable
+              style={styles.closeButton}
+              onPress={() => setQrVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Fermer"
+            >
+              <AppText variant="title">×</AppText>
+            </Pressable>
+
+            <AppText variant="title">
+              QR Code de la recette
+            </AppText>
+
+            <AppText color="muted">
+              Scannez ce code pour accéder à cette recette.
+            </AppText>
+
+            <View style={styles.qrContainer}>
+              <QRCode
+                value={qrValue}
+                size={220}
+                color="#14111D"
+                backgroundColor="#FFFFFF"
+              />
+            </View>
+
+            <AppText color="muted">
+              {recipe.title}
+            </AppText>
+
+            <Button
+              label="Fermer"
+              onPress={() => setQrVisible(false)}
+            />
+          </View>
+        </View>
+      </Modal>
     </>
   );
 }
-export function RecipeDetailScreen({ route, navigation }: Props) {
+
+export function RecipeDetailScreen({
+  route,
+  navigation,
+}: Props) {
   const { id } = route.params;
+
   const fetchById = useRecipesStore(s => s.fetchById);
   const mine = useMyRecipes();
-  const load = useCallback(() => fetchById(id), [fetchById, id]);
+
+  const load = useCallback(
+    () => fetchById(id),
+    [fetchById, id],
+  );
+
   const { state, retry } = useAsync(load);
-  // For my own recipes, read the store directly so an edit shows immediately.
+
+  // Read own recipes directly so edits appear immediately.
   const own = mine.find(r => r.id === id);
-  const recipe = own ?? (state.status === 'success' ? state.data : undefined);
+
+  const recipe =
+    own ??
+    (state.status === 'success' ? state.data : undefined);
+
   return (
-    <AppLayout title="Recette" onBack={() => navigation.goBack()}>
-      {recipe !== undefined && <Content key={recipe.id} recipe={recipe} />}
+    <AppLayout
+      title="Recette"
+      onBack={() => navigation.goBack()}
+    >
+      {recipe !== undefined && (
+        <Content key={recipe.id} recipe={recipe} />
+      )}
+
       {recipe === undefined && state.status === 'loading' && (
         <StateView kind="loading" />
       )}
+
       {recipe === undefined && state.status === 'error' && (
-        <StateView kind="error" message={state.message} onRetry={retry} />
+        <StateView
+          kind="error"
+          message={state.message}
+          onRetry={retry}
+        />
       )}
     </AppLayout>
   );
 }
+
+const styles = StyleSheet.create({
+  servingsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: spacing.lg,
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  closeButton: {
+    alignSelf: 'flex-end',
+    paddingHorizontal: spacing.sm,
+  },
+  qrContainer: {
+    backgroundColor: '#FFFFFF',
+    padding: spacing.md,
+    borderRadius: 16,
+    marginVertical: spacing.sm,
+  },
+});

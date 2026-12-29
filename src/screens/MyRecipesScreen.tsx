@@ -1,6 +1,8 @@
+﻿
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+
 import { Button, Chip } from '@/components/atoms';
 import { ChipGroup, RecipeCard, StateView } from '@/components/molecules';
 import { AppLayout } from '@/components/templates';
@@ -9,33 +11,47 @@ import { useUserId } from '@/store/useAuthStore';
 import { useFavoriteIds } from '@/store/useFavoritesStore';
 import { useMyRecipes, useRecipesStore } from '@/store/useRecipesStore';
 import { spacing } from '@/theme';
+
 type Segment = 'favorites' | 'mine';
+
 const segments: { value: Segment; label: string }[] = [
-  { value: 'favorites', label: '❤Favoris' },
-  { value: 'mine', label: '👩‍🍳 Créées par moi' },
+  { value: 'mine', label: 'Mes créations' },
+  { value: 'favorites', label: 'Mes favoris' },
 ];
+
 export function MyRecipesScreen({ navigation }: MineProps<'MyRecipes'>) {
   const root = useNavigation();
   const userId = useUserId();
-  const [segment, setSegment] = useState<Segment>('favorites');
+
+  const [segment, setSegment] = useState<Segment>('mine');
+
   const mine = useMyRecipes();
   const favoriteIds = useFavoriteIds();
-  const catalog = useRecipesStore(s => s.catalog);
-  const status = useRecipesStore(s => s.status);
-  const error = useRecipesStore(s => s.error);
-  const loadCatalog = useRecipesStore(s => s.loadCatalog);
-  const deleteRecipe = useRecipesStore(s => s.deleteRecipe);
+
+  const catalog = useRecipesStore(state => state.catalog);
+  const status = useRecipesStore(state => state.status);
+  const error = useRecipesStore(state => state.error);
+  const loadCatalog = useRecipesStore(state => state.loadCatalog);
+  const deleteRecipe = useRecipesStore(state => state.deleteRecipe);
+
   useEffect(() => {
-    void loadCatalog();
+    loadCatalog().catch(loadError => {
+      console.error('Catalog loading error:', loadError);
+    });
   }, [loadCatalog]);
+
   const recipes = useMemo(
     () =>
       segment === 'mine'
         ? mine
-        : [...mine, ...catalog].filter(r => favoriteIds.includes(r.id)),
+        : [...mine, ...catalog].filter(recipe =>
+            favoriteIds.includes(recipe.id),
+          ),
     [segment, mine, catalog, favoriteIds],
   );
+
   const needsCatalog = segment === 'favorites';
+
   function confirmDelete(id: string) {
     Alert.alert('Supprimer', 'Supprimer cette recette ?', [
       { text: 'Annuler', style: 'cancel' },
@@ -46,57 +62,86 @@ export function MyRecipesScreen({ navigation }: MineProps<'MyRecipes'>) {
       },
     ]);
   }
+
+  function retryCatalog() {
+    loadCatalog().catch(loadError => {
+      console.error('Catalog loading error:', loadError);
+    });
+  }
+
   return (
     <AppLayout
       title="Mes recettes"
       scrollable={false}
       headerRight={
-        <Chip label="👤 Profil" onPress={() => root.navigate('Profile')} />
+        <Chip
+          label="Profil"
+          icon="user"
+          onPress={() => root.navigate('Profile')}
+        />
       }
     >
-      <ChipGroup options={segments} value={segment} onChange={setSegment} />
-      {needsCatalog && status === 'loading' && <StateView kind="loading" />}
+      <ChipGroup
+        options={segments}
+        value={segment}
+        onChange={setSegment}
+      />
+
+      {needsCatalog && status === 'loading' && (
+        <StateView kind="loading" />
+      )}
+
       {needsCatalog && status === 'error' && (
         <StateView
           kind="error"
           message={error ?? ''}
-          onRetry={() => void loadCatalog()}
+          onRetry={retryCatalog}
         />
       )}
+
       {(!needsCatalog || status === 'success') && (
         <FlatList
           data={recipes}
           keyExtractor={item => item.id}
-          contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.lg }}
+          contentContainerStyle={{
+            gap: spacing.md,
+            paddingBottom: spacing.lg,
+          }}
           ListEmptyComponent={
             <StateView
               kind="empty"
-              emoji="📭"
-              message="Rien ici pour le moment"
+              icon="notebook"
+              message={
+                segment === 'mine'
+                  ? "Vous n'avez pas encore créé de recette."
+                  : 'Aucune recette favorite pour le moment.'
+              }
             />
           }
           renderItem={({ item }) => (
-            <View style={{ gap: spacing.xs }}>
+            <View style={styles.recipeItem}>
               <RecipeCard
                 recipe={item}
-                onPress={id => navigation.navigate('RecipeDetail', { id })}
+                onPress={id =>
+                  navigation.navigate('RecipeDetail', { id })
+                }
               />
+
               {segment === 'mine' && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: spacing.sm,
-                    justifyContent: 'flex-end',
-                  }}
-                >
+                <View style={styles.actions}>
                   <Chip
-                    label="✏Modifier"
+                    label="Modifier"
+                    icon="pencil"
                     onPress={() =>
-                      navigation.navigate('RecipeForm', { id: item.id })
+                      navigation.navigate('RecipeForm', {
+                        id: item.id,
+                      })
                     }
                   />
+
                   <Chip
-                    label="🗑 Supprimer"
+                    label="Supprimer"
+                    icon="trash"
                     onPress={() => confirmDelete(item.id)}
                   />
                 </View>
@@ -105,12 +150,25 @@ export function MyRecipesScreen({ navigation }: MineProps<'MyRecipes'>) {
           )}
         />
       )}
+
       {segment === 'mine' && (
         <Button
-          label="+ Nouvelle recette"
+          label="Nouvelle recette"
+          icon="plus"
           onPress={() => navigation.navigate('RecipeForm')}
         />
       )}
     </AppLayout>
   );
 }
+
+const styles = {
+  recipeItem: {
+    gap: spacing.xs,
+  },
+  actions: {
+    flexDirection: 'row' as const,
+    gap: spacing.sm,
+    justifyContent: 'flex-end' as const,
+  },
+};

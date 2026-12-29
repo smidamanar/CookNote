@@ -14,7 +14,7 @@ export type MineStackParamList = {
 };
 export type JournalStackParamList = {
   Journal: undefined;
-  NewEntry: undefined;
+  NewEntry: { id?: JournalEntry['id'] } | undefined;
   EntryDetail: { id: JournalEntry['id'] };
 };
 export type TabParamList = {

@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from 'react';
+
 import { AppText, Button } from '@/components/atoms';
 import { FormField } from '@/components/molecules';
 import { AppLayout } from '@/components/templates';
@@ -9,28 +11,54 @@ import {
   type Errors,
   type RegisterValues,
 } from '@/utils/validators';
+
 const empty: RegisterValues = {
   name: '',
   email: '',
   password: '',
   confirm: '',
 };
-export function RegisterScreen({ navigation }: AuthProps<'Register'>) {
+
+export function RegisterScreen({
+  navigation,
+}: AuthProps<'Register'>) {
   const [values, setValues] = useState(empty);
-  const [errors, setErrors] = useState<Errors<keyof RegisterValues>>({});
-  const register = useAuthStore(s => s.register);
-  const status = useAuthStore(s => s.status);
-  const error = useAuthStore(s => s.error);
-  const resetStatus = useAuthStore(s => s.resetStatus);
-  useEffect(() => resetStatus(), [resetStatus]);
+  const [errors, setErrors] = useState<
+    Errors<keyof RegisterValues>
+  >({});
+
+  const register = useAuthStore(state => state.register);
+  const status = useAuthStore(state => state.status);
+  const error = useAuthStore(state => state.error);
+  const resetStatus = useAuthStore(state => state.resetStatus);
+
+  useEffect(() => {
+    resetStatus();
+  }, [resetStatus]);
+
   const change = (key: keyof RegisterValues) => (text: string) =>
-    setValues(v => ({ ...v, [key]: text }));
-  function submit() {
+    setValues(current => ({ ...current, [key]: text }));
+
+  async function submit() {
     const found = validateRegister(values);
+
     setErrors(found);
-    if (Object.keys(found).length === 0)
-      void register(values.name, values.email, values.password);
+
+    if (Object.keys(found).length > 0) {
+      return;
+    }
+
+    try {
+      await register(
+        values.name,
+        values.email,
+        values.password,
+      );
+    } catch (caughtError) {
+      console.error('Registration error:', caughtError);
+    }
   }
+
   return (
     <AppLayout
       title="Inscription"
@@ -43,6 +71,7 @@ export function RegisterScreen({ navigation }: AuthProps<'Register'>) {
         onChangeText={change('name')}
         error={errors.name}
       />
+
       <FormField
         label="Email"
         value={values.email}
@@ -51,6 +80,7 @@ export function RegisterScreen({ navigation }: AuthProps<'Register'>) {
         keyboardType="email-address"
         autoCapitalize="none"
       />
+
       <FormField
         label="Mot de passe"
         value={values.password}
@@ -58,6 +88,7 @@ export function RegisterScreen({ navigation }: AuthProps<'Register'>) {
         error={errors.password}
         secureTextEntry
       />
+
       <FormField
         label="Confirmation"
         value={values.confirm}
@@ -65,9 +96,13 @@ export function RegisterScreen({ navigation }: AuthProps<'Register'>) {
         error={errors.confirm}
         secureTextEntry
       />
-      {error !== null && <AppText color="danger">{error}</AppText>}
+
+      {error !== null && (
+        <AppText color="danger">{error}</AppText>
+      )}
+
       <Button
-        label="S’inscrire"
+        label="S'inscrire"
         loading={status === 'loading'}
         onPress={submit}
       />

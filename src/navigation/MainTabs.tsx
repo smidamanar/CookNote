@@ -1,18 +1,65 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text } from 'react-native';
+import {
+  BookOpen,
+  Compass,
+  NotebookPen,
+  ShoppingBasket,
+} from 'lucide-react-native';
+
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { useTheme } from '@/theme/ThemeContext';
 import { DiscoverStack, JournalStack, MineStack } from './Stacks';
 import type { TabParamList } from './types';
+
 const Tab = createBottomTabNavigator<TabParamList>();
-const tabs: Record<keyof TabParamList, { title: string; emoji: string }> = {
-  DiscoverTab: { title: 'Découvrir', emoji: '🔎' },
-  MineTab: { title: 'Mes recettes', emoji: '📖' },
-  ShoppingTab: { title: 'Courses', emoji: '🛒' },
-  JournalTab: { title: 'Carnet', emoji: '📸' },
+
+const tabs = {
+  DiscoverTab: {
+    title: 'Découvrir',
+  },
+  MineTab: {
+    title: 'Mes recettes',
+  },
+  ShoppingTab: {
+    title: 'Courses',
+  },
+  JournalTab: {
+    title: 'Carnet',
+  },
 };
+
+function renderTabIcon(
+  routeName: keyof TabParamList,
+  focused: boolean,
+  color: string,
+) {
+  const iconProps = {
+    size: 22,
+    color,
+    strokeWidth: focused ? 2.5 : 2,
+  };
+
+  switch (routeName) {
+    case 'DiscoverTab':
+      return <Compass {...iconProps} />;
+
+    case 'MineTab':
+      return <BookOpen {...iconProps} />;
+
+    case 'ShoppingTab':
+      return <ShoppingBasket {...iconProps} />;
+
+    case 'JournalTab':
+      return <NotebookPen {...iconProps} />;
+
+    default:
+      return null;
+  }
+}
+
 export function MainTabs() {
   const { colors } = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -24,11 +71,8 @@ export function MainTabs() {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
         },
-        tabBarIcon: ({ focused }) => (
-          <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>
-            {tabs[route.name].emoji}
-          </Text>
-        ),
+        tabBarIcon: ({ focused, color }) =>
+          renderTabIcon(route.name, focused, color),
       })}
     >
       <Tab.Screen name="DiscoverTab" component={DiscoverStack} />

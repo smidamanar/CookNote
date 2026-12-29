@@ -1,8 +1,10 @@
+﻿
 import { useMemo } from 'react';
-import { Alert, Pressable, SectionList, View } from 'react-native';
+import { Alert, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useShallow } from 'zustand/react/shallow';
-import { AppText, Button, Card, Chip } from '@/components/atoms';
+
+import { AppIcon, AppText, Button, Card, Chip } from '@/components/atoms';
 import { StateView } from '@/components/molecules';
 import { AppLayout } from '@/components/templates';
 import { useUserId } from '@/store/useAuthStore';
@@ -12,12 +14,17 @@ import {
   useShoppingStore,
 } from '@/store/useShoppingStore';
 import { spacing } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import type { ShoppingItem } from '@/types';
+
 export function ShoppingScreen() {
   const root = useNavigation();
   const userId = useUserId();
+  const { colors } = useTheme();
+
   const items = useShoppingItems();
   const checked = useCheckedCount();
+
   const { toggle, removeChecked, clear } = useShoppingStore(
     useShallow(s => ({
       toggle: s.toggle,
@@ -25,39 +32,60 @@ export function ShoppingScreen() {
       clear: s.clear,
     })),
   );
-  // [items] -> { recipeTitle: [items] } -> [{ title, data }]
+
   const sections = useMemo(() => {
-    const groups = items.reduce<Record<string, ShoppingItem[]>>((acc, item) => {
-      acc[item.recipeTitle] = [...(acc[item.recipeTitle] ?? []), item];
-      return acc;
-    }, {});
-    return Object.entries(groups).map(([title, data]) => ({ title, data }));
+    const groups = items.reduce<Record<string, ShoppingItem[]>>(
+      (acc, item) => {
+        acc[item.recipeTitle] = [
+          ...(acc[item.recipeTitle] ?? []),
+          item,
+        ];
+        return acc;
+      },
+      {},
+    );
+
+    return Object.entries(groups).map(([title, data]) => ({
+      title,
+      data,
+    }));
   }, [items]);
+
   function confirmClear() {
     Alert.alert('Tout vider', 'Supprimer toute la liste ?', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Vider', style: 'destructive', onPress: () => clear(userId) },
+      {
+        text: 'Vider',
+        style: 'destructive',
+        onPress: () => clear(userId),
+      },
     ]);
   }
+
   return (
     <AppLayout
       title="Courses"
       scrollable={false}
       headerRight={
-        <Chip label="👤 Profil" onPress={() => root.navigate('Profile')} />
+        <Chip
+          label="Profil"
+          icon="user"
+          onPress={() => root.navigate('Profile')}
+        />
       }
     >
       <AppText color="muted">
         {checked} / {items.length} articles achetés
       </AppText>
+
       <SectionList
         sections={sections}
         keyExtractor={item => item.id}
-        contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.lg }}
+        contentContainerStyle={styles.list}
         ListEmptyComponent={
           <StateView
             kind="empty"
-            emoji="🛒"
+            icon="shopping"
             message="Ajoutez une recette à votre liste"
           />
         }
@@ -67,20 +95,24 @@ export function ShoppingScreen() {
           </AppText>
         )}
         renderItem={({ item }) => (
-          <Pressable onPress={() => toggle(userId, item.id)}>
-            <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <AppText
-                variant="title"
-                color={item.checked ? 'success' : 'muted'}
-              >
-                {item.checked ? '✅' : '⬜'}
-              </AppText>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: item.checked }}
+            onPress={() => toggle(userId, item.id)}
+          >
+            <Card style={styles.item}>
+              <AppIcon
+                name={item.checked ? 'check-circle' : 'check'}
+                size={23}
+                color={item.checked ? colors.success : colors.muted}
+              />
+
               <AppText
                 color={item.checked ? 'muted' : 'text'}
-                style={{
-                  flex: 1,
-                  textDecorationLine: item.checked ? 'line-through' : 'none',
-                }}
+                style={[
+                  styles.itemText,
+                  item.checked && styles.checkedText,
+                ]}
               >
                 {item.name} — {item.quantity} {item.unit}
               </AppText>
@@ -88,16 +120,46 @@ export function ShoppingScreen() {
           </Pressable>
         )}
       />
+
       {items.length > 0 && (
-        <View style={{ gap: spacing.sm, paddingBottom: spacing.sm }}>
+        <View style={styles.actions}>
           <Button
             label="Supprimer les cochés"
+            icon="trash"
             variant="secondary"
             onPress={() => removeChecked(userId)}
           />
-          <Button label="Tout vider" variant="danger" onPress={confirmClear} />
+
+          <Button
+            label="Tout vider"
+            icon="trash"
+            variant="danger"
+            onPress={confirmClear}
+          />
         </View>
       )}
     </AppLayout>
   );
 }
+
+const styles = StyleSheet.create({
+  list: {
+    gap: spacing.sm,
+    paddingBottom: spacing.lg,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  itemText: {
+    flex: 1,
+  },
+  checkedText: {
+    textDecorationLine: 'line-through',
+  },
+  actions: {
+    gap: spacing.sm,
+    paddingBottom: spacing.lg,
+  },
+});

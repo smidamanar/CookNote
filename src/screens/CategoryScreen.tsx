@@ -20,7 +20,7 @@ export function CategoryScreen({
   const meta = categoryMeta[category];
   return (
     <AppLayout
-      title={`${meta.emoji} ${meta.label}`}
+      title={meta.label}
       onBack={() => navigation.goBack()}
       scrollable={false}
     >
