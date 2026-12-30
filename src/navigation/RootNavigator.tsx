@@ -1,4 +1,3 @@
-
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
 import BootSplash from 'react-native-bootsplash';
@@ -17,6 +16,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function RootNavigator() {
   const hydrated = useHydrated();
+
   const isLoggedIn = useAuthStore(
     state => state.sessionUserId !== null,
   );
@@ -34,7 +34,7 @@ export function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {isLoggedIn ? (
-        <Stack.Group>
+        <Stack.Group navigationKey="authenticated">
           <Stack.Screen name="Main" component={MainTabs} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
           <Stack.Screen
@@ -49,7 +49,11 @@ export function RootNavigator() {
           />
         </Stack.Group>
       ) : (
-        <Stack.Screen name="Auth" component={AuthStack} />
+        <Stack.Group navigationKey="guest">
+          <Stack.Screen name="Main" component={MainTabs} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="Auth" component={AuthStack} />
+        </Stack.Group>
       )}
     </Stack.Navigator>
   );

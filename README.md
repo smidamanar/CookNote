@@ -234,19 +234,20 @@ CookNote — React Native Mobile Application.
 ## Application Screenshots
 
 ### Discover
-![Home screen](docs/screenshots/home.png)
+![Home screen](docs/screenshots/home.jpg)
 
 ### Recipe Details
-![Recipe details](docs/screenshots/recipe-details.png)
+![Recipe details](docs/screenshots/recipe-details.jpg)
 
 ### My Recipes
-![My recipes](docs/screenshots/my-recipes.png)
+![My recipes](docs/screenshots/my-recipes.jpg)
 
 ### Shopping List
-![Shopping list](docs/screenshots/shopping-list.png)
+![Shopping list](docs/screenshots/shopping-list.jpg)
 
 ### Cooking Journal
-![Cooking journal](docs/screenshots/journal.png)
+![Cooking journal](docs/screenshots/journal.jpg)
+![Cooking journal - second view](docs/screenshots/journal2.jpg)
 
 ### Profile
-![Profile](docs/screenshots/profile.png)
+![Profile](docs/screenshots/profile.jpg)
