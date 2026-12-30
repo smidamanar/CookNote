@@ -1,9 +1,10 @@
-﻿
+
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import { Button, Chip } from '@/components/atoms';
+import { GuestPrompt } from '@/components/molecules/GuestPrompt';
 import { ChipGroup, RecipeCard, StateView } from '@/components/molecules';
 import { AppLayout } from '@/components/templates';
 import type { MineProps } from '@/navigation/types';
@@ -67,6 +68,19 @@ export function MyRecipesScreen({ navigation }: MineProps<'MyRecipes'>) {
     loadCatalog().catch(loadError => {
       console.error('Catalog loading error:', loadError);
     });
+  }
+
+  if (userId === '') {
+    return (
+      <AppLayout title="Mes recettes">
+        <GuestPrompt
+          title="Vos recettes personnelles"
+          message="Connectez-vous pour créer vos recettes et retrouver vos favoris."
+          onLogin={() => root.navigate('Auth', { screen: 'Login' })}
+          onRegister={() => root.navigate('Auth', { screen: 'Register' })}
+        />
+      </AppLayout>
+    );
   }
 
   return (

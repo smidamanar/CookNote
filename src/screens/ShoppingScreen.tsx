@@ -1,4 +1,4 @@
-﻿
+
 import { useMemo } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { AppIcon, AppText, Button, Card, Chip } from '@/components/atoms';
 import { StateView } from '@/components/molecules';
+import { GuestPrompt } from '@/components/molecules/GuestPrompt';
 import { AppLayout } from '@/components/templates';
 import { useUserId } from '@/store/useAuthStore';
 import {
@@ -60,6 +61,19 @@ export function ShoppingScreen() {
         onPress: () => clear(userId),
       },
     ]);
+  }
+
+  if (userId === '') {
+    return (
+      <AppLayout title="Courses">
+        <GuestPrompt
+          title="Votre liste de courses"
+          message="Connectez-vous pour créer et gérer votre liste de courses personnelle."
+          onLogin={() => root.navigate('Auth', { screen: 'Login' })}
+          onRegister={() => root.navigate('Auth', { screen: 'Register' })}
+        />
+      </AppLayout>
+    );
   }
 
   return (

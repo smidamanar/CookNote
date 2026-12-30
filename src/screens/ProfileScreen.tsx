@@ -2,6 +2,7 @@
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
 import { AppIcon, AppText, Button, Card } from '@/components/atoms';
+import { GuestPrompt } from '@/components/molecules/GuestPrompt';
 import { AppLayout } from '@/components/templates';
 import type { RootProps } from '@/navigation/types';
 import { useAuthStore, useCurrentUser, useUserId } from '@/store/useAuthStore';
@@ -65,6 +66,23 @@ export function ProfileScreen({ navigation }: RootProps<'Profile'>) {
         },
       },
     ]);
+  }
+
+  if (userId === '') {
+    return (
+      <AppLayout
+        title="Profil"
+        onBack={() => navigation.goBack()}
+        safeEdges={['top', 'bottom']}
+      >
+        <GuestPrompt
+          title="Bienvenue sur CookNote !"
+          message="Vous utilisez actuellement CookNote en mode invité. Connectez-vous ou créez un compte pour retrouver vos recettes, favoris, courses et votre carnet."
+          onLogin={() => navigation.navigate('Auth', { screen: 'Login' })}
+          onRegister={() => navigation.navigate('Auth', { screen: 'Register' })}
+        />
+      </AppLayout>
+    );
   }
 
   return (

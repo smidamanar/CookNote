@@ -19,6 +19,7 @@ import {
   RecipeImage,
 } from '@/components/atoms';
 import { StateView } from '@/components/molecules';
+import { GuestPrompt } from '@/components/molecules/GuestPrompt';
 import { AppLayout } from '@/components/templates';
 import { useAsync } from '@/hooks/useAsync';
 import type { DiscoverProps, MineProps } from '@/navigation/types';
@@ -173,28 +174,39 @@ function Content({ recipe }: { recipe: Recipe }) {
         ))}
       </Card>
 
-      <Button
-        label={
-          isFavorite
-            ? 'Retirer des favoris'
-            : 'Ajouter aux favoris'
-        }
-        icon="heart"
-        variant={isFavorite ? 'danger' : 'secondary'}
-        onPress={() => toggle(userId, recipe.id)}
-      />
+      {userId === '' ? (
+        <GuestPrompt
+          title="Personnalisez votre expérience"
+          message="Connectez-vous pour ajouter cette recette à vos favoris ou à votre liste de courses."
+          onLogin={() => root.navigate('Auth', { screen: 'Login' })}
+          onRegister={() => root.navigate('Auth', { screen: 'Register' })}
+        />
+      ) : (
+        <>
+          <Button
+            label={
+              isFavorite
+                ? 'Retirer des favoris'
+                : 'Ajouter aux favoris'
+            }
+            icon="heart"
+            variant={isFavorite ? 'danger' : 'secondary'}
+            onPress={() => toggle(userId, recipe.id)}
+          />
 
-      <Button
-        label="Ajouter à ma liste de courses"
-        onPress={() => {
-          addToShopping(userId, recipe, servings);
+          <Button
+            label="Ajouter à ma liste de courses"
+            onPress={() => {
+              addToShopping(userId, recipe, servings);
 
-          Alert.alert(
-            'C’est fait !',
-            'Ingrédients ajoutés à votre liste.',
-          );
-        }}
-      />
+              Alert.alert(
+                'C’est fait !',
+                'Ingrédients ajoutés à votre liste.',
+              );
+            }}
+          />
+        </>
+      )}
 
       {isMine && (
         <View style={styles.ownerActions}>
