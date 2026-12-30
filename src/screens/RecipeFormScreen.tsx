@@ -21,6 +21,7 @@ import {
 } from '@/types';
 import { toMessage } from '@/utils/id';
 import { validateRecipe } from '@/utils/validators';
+import { toNumber } from '@/utils/numbers';
 
 const categoryOptions = CATEGORIES.map(category => ({
   value: category,
@@ -49,8 +50,7 @@ const emptyDraft: RecipeDraft = {
   steps: [''],
 };
 
-const toNumber = (text: string) =>
-  Number(text.replace(',', '.')) || 0;
+
 
 export function RecipeFormScreen({
   route,

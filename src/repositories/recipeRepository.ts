@@ -10,7 +10,7 @@ export class RecipeNotFoundError extends Error {
   }
 }
 let requestCount = 0;
-/** Behaves like a server: waits 300 to 800 ms, and can fail on purpose. */
+/** Behaves like a server: waits 300 to 800 ms and can simulate failures. */
 async function request(): Promise<Recipe[]> {
   await wait(300 + Math.random() * 500);
   requestCount += 1;

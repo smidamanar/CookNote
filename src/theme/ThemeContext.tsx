@@ -1,11 +1,14 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useMMKVString } from 'react-native-mmkv';
 import { storage } from '@/store/storage';
+import { useAuthStore } from '@/store/useAuthStore';
 import { darkColors, lightColors, type Colors } from '@/theme';
 type ThemeValue = { isDark: boolean; colors: Colors; toggleTheme: () => void };
 const ThemeContext = createContext<ThemeValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useMMKVString('theme', storage);
+  const userId = useAuthStore(state => state.sessionUserId);
+  const themeKey = userId ? `theme:${userId}` : 'theme';
+  const [mode, setMode] = useMMKVString(themeKey, storage);
   const isDark = mode === 'dark';
   const value = useMemo<ThemeValue>(
     () => ({

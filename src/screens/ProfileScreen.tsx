@@ -12,8 +12,8 @@ import {
   useJournalStore,
 } from '@/store/useJournalStore';
 import { useMyRecipes, useRecipesStore } from '@/store/useRecipesStore';
-import { useSettingsStore } from '@/store/useSettingsStore';
 import { useShoppingStore } from '@/store/useShoppingStore';
+import { useSettingsStore } from '@/store/useSettingsStore';
 import { spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeContext';
 
@@ -43,6 +43,7 @@ export function ProfileScreen({ navigation }: RootProps<'Profile'>) {
   const toggleSimulate = useSettingsStore(
     state => state.toggleSimulateErrors,
   );
+
 
   const favorites = useFavoriteIds().length;
   const created = useMyRecipes().length;
@@ -105,7 +106,6 @@ export function ProfileScreen({ navigation }: RootProps<'Profile'>) {
             <AppIcon name="alert" size={20} color="#F4511E" />
             <AppText>Simuler des erreurs</AppText>
           </View>
-
           <Switch value={simulate} onValueChange={toggleSimulate} />
         </View>
       </Card>

@@ -12,6 +12,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import {
   AppText,
+  AppIcon,
   Button,
   Card,
   Chip,
@@ -38,13 +39,44 @@ import {
 } from '@/theme';
 import type { Recipe } from '@/types';
 import { scaleQuantity } from '@/utils/scaleQuantity';
+import { useTheme } from '@/theme/ThemeContext';
 
 type Props =
   | DiscoverProps<'RecipeDetail'>
   | MineProps<'RecipeDetail'>;
+function RecipeAction({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: 'qr' | 'pencil';
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.ownerActionTile,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
+      <AppIcon name={icon} size={21} color={colors.primary} />
+      <AppText variant="title">{label}</AppText>
+    </Pressable>
+  );
+}
 
 function Content({ recipe }: { recipe: Recipe }) {
   const root = useNavigation();
+  const { colors } = useTheme();
   const userId = useUserId();
 
   const [servings, setServings] = useState(recipe.servings);
@@ -147,7 +179,8 @@ function Content({ recipe }: { recipe: Recipe }) {
             ? 'Retirer des favoris'
             : 'Ajouter aux favoris'
         }
-        variant="secondary"
+        icon="heart"
+        variant={isFavorite ? 'danger' : 'secondary'}
         onPress={() => toggle(userId, recipe.id)}
       />
 
@@ -164,33 +197,37 @@ function Content({ recipe }: { recipe: Recipe }) {
       />
 
       {isMine && (
-        <>
-          <Button
-            label="Générer un QR Code"
-            variant="secondary"
-            onPress={() => setQrVisible(true)}
-          />
+        <View style={styles.ownerActions}>
+          <View style={styles.ownerActionsRow}>
+            <RecipeAction
+              label="QR Code"
+              icon="qr"
+              onPress={() => setQrVisible(true)}
+            />
+            <RecipeAction
+              label="Modifier"
+              icon="pencil"
+              onPress={() =>
+                root.navigate('Main', {
+                  screen: 'MineTab',
+                  params: {
+                    screen: 'RecipeForm',
+                    params: { id: recipe.id },
+                  },
+                })
+              }
+            />
+          </View>
 
-          <Button
-            label="Modifier"
-            variant="secondary"
-            onPress={() =>
-              root.navigate('Main', {
-                screen: 'MineTab',
-                params: {
-                  screen: 'RecipeForm',
-                  params: { id: recipe.id },
-                },
-              })
-            }
-          />
-
-          <Button
-            label="Supprimer"
-            variant="danger"
+          <Pressable
+            style={styles.deleteAction}
             onPress={confirmDelete}
-          />
-        </>
+            accessibilityRole="button"
+          >
+            <AppIcon name="trash" size={18} color={colors.danger} />
+            <AppText color="danger">Supprimer cette recette</AppText>
+          </Pressable>
+        </View>
       )}
 
       <Modal
@@ -200,7 +237,7 @@ function Content({ recipe }: { recipe: Recipe }) {
         onRequestClose={() => setQrVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Pressable
               style={styles.closeButton}
               onPress={() => setQrVisible(false)}
@@ -290,6 +327,32 @@ export function RecipeDetailScreen({
 }
 
 const styles = StyleSheet.create({
+  ownerActions: {
+    gap: spacing.md,
+    marginTop: spacing.sm,
+  },
+  ownerActionsRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  ownerActionTile: {
+    flex: 1,
+    minHeight: 76,
+    borderWidth: 1,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  deleteAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+  },
   servingsRow: {
     flexDirection: 'row',
     alignItems: 'center',

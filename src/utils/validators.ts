@@ -1,4 +1,5 @@
 import type { RecipeDraft } from '@/types';
+import { isPositiveNumber } from '@/utils/numbers';
 /** One optional error message per field. An empty object means "all good". */
 export type Errors<T extends string> = Partial<Record<T, string>>;
 export type RegisterValues = {
@@ -27,11 +28,11 @@ type RecipeField =
 export function validateRecipe(r: RecipeDraft): Errors<RecipeField> {
   const errors: Errors<RecipeField> = {};
   if (r.title.trim() === '') errors.title = 'Titre obligatoire';
-  if (!(r.durationMin > 0)) errors.durationMin = 'Nombre > 0';
-  if (!(r.servings > 0)) errors.servings = 'Nombre > 0';
+  if (!isPositiveNumber(r.durationMin)) errors.durationMin = 'Nombre > 0';
+  if (!isPositiveNumber(r.servings)) errors.servings = 'Nombre > 0';
   if (
     r.ingredients.length === 0 ||
-    r.ingredients.some(i => i.name.trim() === '' || !(i.quantity > 0))
+    r.ingredients.some(i => i.name.trim() === '' || !isPositiveNumber(i.quantity))
   ) {
     errors.ingredients =
       'Au moins 1 ingrédient, chacun avec un nom et une quantité > 0';

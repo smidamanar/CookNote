@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toMessage } from '@/utils/id';
-type AsyncState<T> =
+export type AsyncState<T> =
   | { status: 'loading' }
   | { status: 'success'; data: T }
   | { status: 'error'; message: string };

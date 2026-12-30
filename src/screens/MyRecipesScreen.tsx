@@ -156,6 +156,7 @@ export function MyRecipesScreen({ navigation }: MineProps<'MyRecipes'>) {
           label="Nouvelle recette"
           icon="plus"
           onPress={() => navigation.navigate('RecipeForm')}
+          style={{ marginBottom: spacing.lg }}
         />
       )}
     </AppLayout>
