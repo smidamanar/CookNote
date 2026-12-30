@@ -3,8 +3,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useFavoritesStore } from '@/store/useFavoritesStore';
 import { useJournalStore } from '@/store/useJournalStore';
 import { useRecipesStore } from '@/store/useRecipesStore';
-import { useSettingsStore } from '@/store/useSettingsStore';
 import { useShoppingStore } from '@/store/useShoppingStore';
+import { useSettingsStore } from '@/store/useSettingsStore';
 const stores = [
   useAuthStore,
   useRecipesStore,

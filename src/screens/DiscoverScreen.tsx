@@ -13,10 +13,10 @@ import {
 import { ChipGroup, StateView } from '@/components/molecules';
 import { CategoryGrid, RecipeList } from '@/components/organisms';
 import { AppLayout } from '@/components/templates';
-import { useAsync } from '@/hooks/useAsync';
+import { useAsync, type AsyncState } from '@/hooks/useAsync';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { DiscoverProps } from '@/navigation/types';
-import { useRecipesStore } from '@/store/useRecipesStore';
+import { useRecipesStore, type HomeData } from '@/store/useRecipesStore';
 import { difficultyLabel, spacing } from '@/theme';
 import { DIFFICULTIES, type Difficulty } from '@/types';
 
@@ -35,10 +35,15 @@ const timeOptions = [
   { value: 60, label: '≤ 60 min' },
 ];
 
-function DailyRecipe({ onOpen }: { onOpen: (id: string) => void }) {
-  const fetchRandom = useRecipesStore(state => state.fetchRandom);
-  const { state, retry } = useAsync(fetchRandom);
-
+function DailyRecipe({
+  state,
+  retry,
+  onOpen,
+}: {
+  state: AsyncState<HomeData>;
+  retry: () => void;
+  onOpen: (id: string) => void;
+}) {
   if (state.status === 'loading') {
     return <StateView kind="loading" />;
   }
@@ -47,7 +52,7 @@ function DailyRecipe({ onOpen }: { onOpen: (id: string) => void }) {
     return <StateView kind="error" message={state.message} onRetry={retry} />;
   }
 
-  const recipe = state.data;
+  const recipe = state.data.daily;
 
   return (
     <Card>
@@ -79,7 +84,6 @@ function DailyRecipe({ onOpen }: { onOpen: (id: string) => void }) {
     </Card>
   );
 }
-
 function Results({
   text,
   difficulty,
@@ -127,9 +131,8 @@ export function DiscoverScreen({ navigation }: DiscoverProps<'Discover'>) {
   const [maxTime, setMaxTime] = useState(0);
 
   const debounced = useDebounce(query, 400);
-
-  const fetchCounts = useRecipesStore(state => state.fetchCategoryCounts);
-  const { state: counts } = useAsync(fetchCounts);
+  const fetchHome = useRecipesStore(state => state.fetchHome);
+  const { state: home, retry: retryHome } = useAsync(fetchHome);
 
   const searching =
     debounced.trim() !== '' || difficulty !== 'all' || maxTime !== 0;
@@ -177,9 +180,9 @@ export function DiscoverScreen({ navigation }: DiscoverProps<'Discover'>) {
         />
       ) : (
         <CategoryGrid
-          counts={counts.status === 'success' ? counts.data : []}
+          counts={home.status === 'success' ? home.data.counts : []}
           onSelect={category => navigation.navigate('Category', { category })}
-          header={<DailyRecipe onOpen={open} />}
+          header={<DailyRecipe state={home} retry={retryHome} onOpen={open} />}
         />
       )}
     </AppLayout>

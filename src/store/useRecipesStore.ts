@@ -12,6 +12,8 @@ import { createId, toMessage } from '@/utils/id';
 import { removeUser, updateUser, type ByUser } from './byUser';
 import { zustandStorage } from './storage';
 import { useAuthStore, useUserId } from './useAuthStore';
+import { useFavoritesStore } from './useFavoritesStore';
+export type HomeData = { daily: Recipe; counts: number[] };
 type State = {
   catalog: Recipe[];
   status: Status;
@@ -22,8 +24,7 @@ type Actions = {
   loadCatalog: () => Promise<void>;
   fetchById: (id: string) => Promise<Recipe>;
   fetchByCategory: (category: Category) => Promise<Recipe[]>;
-  fetchRandom: () => Promise<Recipe>;
-  fetchCategoryCounts: () => Promise<number[]>;
+  fetchHome: () => Promise<HomeData>;
   search: (text: string) => Promise<Recipe[]>;
   addRecipe: (userId: string, draft: RecipeDraft) => void;
   updateRecipe: (userId: string, id: string, draft: RecipeDraft) => void;
@@ -51,12 +52,16 @@ export const useRecipesStore = create<State & Actions>()(
         return own ?? recipeRepository.getById(id);
       },
       fetchByCategory: category => recipeRepository.getByCategory(category),
-      fetchRandom: () => recipeRepository.getRandom(),
-      fetchCategoryCounts: async () => {
-        const lists = await Promise.all(
-          CATEGORIES.map(c => recipeRepository.getByCategory(c)),
-        );
-        return lists.map(list => list.length);
+      fetchHome: async () => {
+        const [daily, lists] = await Promise.all([
+          recipeRepository.getRandom(),
+          Promise.all(CATEGORIES.map(c => recipeRepository.getByCategory(c))),
+        ]);
+
+        return {
+          daily,
+          counts: lists.map(list => list.length),
+        };
       },
       search: text => recipeRepository.search(text),
       addRecipe: (userId, draft) =>
@@ -72,12 +77,15 @@ export const useRecipesStore = create<State & Actions>()(
             list.map(r => (r.id === id ? { ...draft, id } : r)),
           ),
         })),
-      deleteRecipe: (userId, id) =>
+      deleteRecipe: (userId, id) => {
+        useFavoritesStore.getState().remove(userId, id);
+
         set(s => ({
           mine: updateUser(s.mine, userId, list =>
             list.filter(r => r.id !== id),
           ),
-        })),
+        }));
+      },
       removeUserData: userId =>
         set(s => ({ mine: removeUser(s.mine, userId) })),
     }),

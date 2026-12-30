@@ -1,4 +1,5 @@
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator, type BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
+import { Pressable } from 'react-native';
 import {
   BookOpen,
   Compass,
@@ -10,6 +11,15 @@ import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { useTheme } from '@/theme/ThemeContext';
 import { DiscoverStack, JournalStack, MineStack } from './Stacks';
 import type { TabParamList } from './types';
+
+function TabBarButton(props: BottomTabBarButtonProps) {
+  return (
+    <Pressable
+      {...props}
+      android_ripple={{ color: 'transparent' }}
+    />
+  );
+}
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -70,7 +80,12 @@ export function MainTabs() {
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
+          elevation: 0,
+          shadowOpacity: 0,
+          shadowOffset: { width: 0, height: 0 },
+          shadowRadius: 0,
         },
+        tabBarButton: TabBarButton,
         tabBarIcon: ({ focused, color }) =>
           renderTabIcon(route.name, focused, color),
       })}
